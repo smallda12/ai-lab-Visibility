@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI好友實驗室 — Canvas 工具箱</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#F4F1EC; --surface:#FFFFFF; --surface2:#F9F7F4; --border:#E2DDD6;
+    --text:#1A1814; --text-muted:#7A7570; --accent:#2D6A4F; --accent2:#40916C;
+    --accent-light:#D8F3DC; --tag-bg:#EAF4EE; --tag-text:#1B4332;
+    --danger:#DC2626; --danger-light:#FEE2E2;
+    --mono:'JetBrains Mono',monospace; --serif:'DM Serif Display',serif; --sans:'Noto Sans TC',sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+
+  /* NAV */
+  nav{position:sticky;top:0;z-index:200;background:rgba(244,241,236,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px}
+  .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+  .nav-logo-mark{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:600;font-size:14px;color:white;letter-spacing:-1px}
+  .nav-logo-text{font-weight:700;font-size:15px;letter-spacing:.02em}
+  .nav-links{display:flex;align-items:center;gap:1.5rem;list-style:none}
+  .nav-links a{text-decoration:none;color:var(--text-muted);font-size:14px;font-weight:500;transition:color .2s}
+  .nav-links a:hover{color:var(--accent)}
+  .nav-cta{background:var(--accent)!important;color:white!important;padding:7px 16px;border-radius:6px;font-size:13px!important}
+  .nav-admin-btn{background:none;border:1.5px solid var(--border);color:var(--text-muted);padding:6px 14px;border-radius:6px;font-family:var(--sans);font-size:13px;cursor:pointer;transition:all .2s;font-weight:500}
+  .nav-admin-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  /* ADMIN BANNER */
+  .admin-banner{display:none;background:var(--accent);color:white;padding:10px 2rem;text-align:center;font-size:13px;font-weight:500;position:sticky;top:60px;z-index:150;align-items:center;justify-content:center;gap:16px}
+  body.admin-mode .admin-banner{display:flex}
+  .admin-banner button{background:white;color:var(--accent);border:none;padding:5px 14px;border-radius:5px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer}
+
+  /* HERO */
+  .hero{max-width:1100px;margin:0 auto;padding:80px 2rem 60px;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+  .hero-eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--accent-light);color:var(--accent);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:6px 14px;border-radius:20px;margin-bottom:1.5rem;font-family:var(--mono)}
+  .hero-eyebrow::before{content:'';width:6px;height:6px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+  .hero h1{font-family:var(--serif);font-size:clamp(2.4rem,4vw,3.6rem);line-height:1.15;letter-spacing:-.02em;margin-bottom:1.2rem}
+  .hero h1 em{font-style:italic;color:var(--accent)}
+  .hero-desc{color:var(--text-muted);font-size:15px;line-height:1.8;margin-bottom:2rem;max-width:420px}
+  .hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+  .btn-primary{background:var(--accent);color:white;border:none;padding:12px 24px;border-radius:8px;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
+  .btn-primary:hover{background:var(--accent2);transform:translateY(-1px)}
+  .btn-secondary{background:transparent;color:var(--text);border:1.5px solid var(--border);padding:12px 24px;border-radius:8px;font-family:var(--sans);font-size:14px;font-weight:500;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:all .2s}
+  .btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+  .hero-visual{display:flex;flex-direction:column;gap:12px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;align-items:center;gap:14px;animation:fadeUp .6s ease both}
+  .stat-card:nth-child(2){margin-left:24px;animation-delay:.1s}
+  .stat-card:nth-child(3){animation-delay:.2s}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .stat-icon.green{background:var(--accent-light)}.stat-icon.orange{background:#FDE8DF}.stat-icon.blue{background:#DBEAFE}
+  .stat-label{font-size:12px;color:var(--text-muted);margin-bottom:2px}.stat-value{font-size:15px;font-weight:700}
+
+  .section-divider{max-width:1100px;margin:0 auto;padding:0 2rem;border-top:1px solid var(--border)}
+
+  /* FILTER */
+  .filter-section{max-width:1100px;margin:0 auto;padding:40px 2rem 20px}
+  .section-header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem}
+  .section-title{font-family:var(--serif);font-size:1.8rem}
+  .section-count{font-family:var(--mono);font-size:13px;color:var(--text-muted)}
+  .filter-tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .filter-tab{padding:7px 16px;border-radius:20px;font-size:13px;font-weight:500;border:1.5px solid var(--border);background:transparent;color:var(--text-muted);cursor:pointer;transition:all .18s;font-family:var(--sans)}
+  .filter-tab:hover{border-color:var(--accent);color:var(--accent)}
+  .filter-tab.active{background:var(--accent);border-color:var(--accent);color:white}
+  .search-wrap{position:relative;max-width:320px}
+  .search-input{width:100%;padding:9px 16px 9px 36px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font-family:var(--sans);font-size:13px;color:var(--text);outline:none;transition:border-color .2s}
+  .search-input:focus{border-color:var(--accent)}
+  .search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:14px;pointer-events:none}
+
+  /* TOOLS GRID */
+  .tools-grid{max-width:1100px;margin:0 auto;padding:0 2rem 80px;display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .tool-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px;transition:all .22s;text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;animation:fadeUp .5s ease both}
+  .tool-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+  .tool-card:not(.admin-mode-active):hover{border-color:var(--accent2);box-shadow:0 8px 28px rgba(45,106,79,.10);transform:translateY(-3px)}
+  .tool-card:not(.admin-mode-active):hover::before{transform:scaleX(1)}
+  .tool-card.hidden{display:none}
+  body.admin-mode .tool-card:hover{transform:none;box-shadow:none}
+
+  .card-admin-btns{display:none;position:absolute;top:10px;right:10px;gap:6px;z-index:10}
+  body.admin-mode .card-admin-btns{display:flex}
+  .card-edit-btn,.card-del-btn{width:30px;height:30px;border-radius:6px;border:none;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:opacity .15s}
+  .card-edit-btn{background:#FEF3C7;color:#92400E}
+  .card-del-btn{background:var(--danger-light);color:var(--danger)}
+  .card-edit-btn:hover,.card-del-btn:hover{opacity:.75}
+
+  .tool-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .tool-emoji{width:44px;height:44px;background:var(--surface2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;border:1px solid var(--border)}
+  .tool-badge{font-family:var(--mono);font-size:10px;font-weight:600;padding:3px 8px;border-radius:4px;letter-spacing:.05em}
+  .badge-app{background:#EAF4EE;color:#1B4332}.badge-prompt{background:#FDE8DF;color:#9C3916}.badge-resource{background:#DBEAFE;color:#1E3A5F}
+  .tool-name{font-size:15px;font-weight:700;line-height:1.3}
+  .tool-desc{font-size:13px;color:var(--text-muted);line-height:1.65;flex:1}
+  .tool-footer{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border)}
+  .tool-tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tool-tag{font-size:11px;padding:2px 8px;border-radius:4px;background:var(--tag-bg);color:var(--tag-text);font-weight:500}
+  .tool-arrow{color:var(--text-muted);font-size:16px;transition:transform .2s,color .2s}
+  .tool-card:hover .tool-arrow{color:var(--accent);transform:translateX(3px)}
+
+  /* ADD CARD */
+  .add-card{display:none;background:var(--surface2);border:2px dashed var(--border);border-radius:14px;padding:22px;align-items:center;justify-content:center;flex-direction:column;gap:10px;cursor:pointer;transition:all .2s;min-height:180px;color:var(--text-muted);font-size:14px;font-weight:500}
+  .add-card:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+  body.admin-mode .add-card{display:flex}
+  .add-card-icon{font-size:30px}
+
+  /* MODAL */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;padding:1rem}
+  .modal-overlay.open{display:flex}
+  .modal{background:white;border-radius:16px;padding:32px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.18);animation:modalIn .25s ease}
+  @keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+  .modal-title{font-family:var(--serif);font-size:1.5rem;margin-bottom:1.5rem}
+  .form-group{margin-bottom:16px}
+  .form-label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+  .form-input,.form-select,.form-textarea{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-family:var(--sans);font-size:14px;color:var(--text);background:var(--surface2);outline:none;transition:border-color .2s}
+  .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);background:white}
+  .form-textarea{resize:vertical;min-height:80px}
+  .form-hint{font-size:11px;color:var(--text-muted);margin-top:4px}
+
+  .emoji-picker{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .emoji-opt{width:36px;height:36px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s;user-select:none}
+  .emoji-opt:hover,.emoji-opt.selected{border-color:var(--accent);background:var(--accent-light)}
+
+  .tags-input-wrap{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface2);cursor:text;min-height:44px;align-items:center;transition:border-color .2s}
+  .tags-input-wrap:focus-within{border-color:var(--accent);background:white}
+  .tag-chip{background:var(--tag-bg);color:var(--tag-text);font-size:12px;padding:2px 8px 2px 10px;border-radius:4px;display:flex;align-items:center;gap:4px;font-weight:500}
+  .tag-chip-x{cursor:pointer;font-size:14px;line-height:1;opacity:.6}
+  .tag-chip-x:hover{opacity:1}
+  .tags-raw-input{border:none;outline:none;background:transparent;font-family:var(--sans);font-size:13px;color:var(--text);min-width:80px;flex:1}
+
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)}
+  .btn-cancel{background:none;border:1.5px solid var(--border);color:var(--text-muted);padding:10px 20px;border-radius:8px;font-family:var(--sans);font-size:14px;cursor:pointer;transition:all .2s}
+  .btn-cancel:hover{border-color:var(--text-muted);color:var(--text)}
+  .btn-save{background:var(--accent);color:white;border:none;padding:10px 24px;border-radius:8px;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:background .2s}
+  .btn-save:hover{background:var(--accent2)}
+  .btn-danger-outline{background:none;border:1.5px solid var(--danger);color:var(--danger);padding:10px 20px;border-radius:8px;font-family:var(--sans);font-size:14px;cursor:pointer;margin-right:auto;transition:all .2s}
+  .btn-danger-outline:hover{background:var(--danger-light)}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;right:24px;z-index:2000;background:var(--text);color:white;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translateY(80px);opacity:0;transition:all .3s ease;pointer-events:none}
+  .toast.show{transform:translateY(0);opacity:1}
+  .toast.success{background:var(--accent)}
+  .toast.error{background:var(--danger)}
+
+  /* ABOUT */
+  .about-strip{background:var(--accent);padding:60px 2rem}
+  .about-inner{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+  .about-title{font-family:var(--serif);font-size:2rem;color:white;margin-bottom:1rem;line-height:1.2}
+  .about-desc{color:rgba(255,255,255,.8);font-size:14px;line-height:1.8;margin-bottom:1.5rem}
+  .btn-white{background:white;color:var(--accent);border:none;padding:11px 22px;border-radius:8px;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:opacity .2s}
+  .btn-white:hover{opacity:.9}
+  .about-stats{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .about-stat{background:rgba(255,255,255,.12);border-radius:12px;padding:20px;border:1px solid rgba(255,255,255,.2)}
+  .about-stat-num{font-family:var(--mono);font-size:2rem;font-weight:700;color:white;line-height:1;margin-bottom:4px}
+  .about-stat-label{font-size:12px;color:rgba(255,255,255,.7);font-weight:500}
+
+  footer{background:var(--text);color:rgba(255,255,255,.6);padding:32px 2rem;text-align:center;font-size:13px}
+  footer strong{color:white}
+
+  @media(max-width:900px){
+    .hero{grid-template-columns:1fr;gap:2rem;padding:50px 1.5rem 40px}
+    .hero-visual{display:none}
+    .tools-grid{grid-template-columns:repeat(2,1fr)}
+    .about-inner{grid-template-columns:1fr;gap:2rem}
+    nav{padding:0 1.2rem}
+    .nav-links li:nth-child(1),.nav-links li:nth-child(2){display:none}
+  }
+  @media(max-width:560px){
+    .tools-grid{grid-template-columns:1fr;padding:0 1.2rem 60px}
+    .filter-section{padding:30px 1.2rem 16px}
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ADMIN BANNER -->
+<div class="admin-banner">
+  <span>⚙️ 管理模式 — 點卡片上的 ✏️ 編輯 或 🗑️ 刪除，點「＋新增」加入新工具</span>
+  <button onclick="toggleAdmin()">離開管理模式</button>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <div class="nav-logo-mark">AI</div>
+    <span class="nav-logo-text">AI好友實驗室</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#tools">工具庫</a></li>
+    <li><a href="#about">關於</a></li>
+    <li><button class="nav-admin-btn" onclick="toggleAdmin()">⚙️ 管理</button></li>
+    <li><a href="mailto:your@email.com" class="nav-cta">聯絡我</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Canvas × AI 工具庫</div>
+    <h1>你的 Canvas<br><em>好好玩</em> 基地</h1>
+    <p class="hero-desc">精選 Canvas APP 小工具、Prompt 提示詞產生器，與教學資源下載，幫助特教老師與學生輕鬆上手，讓每一堂課都充滿可能。</p>
+    <div class="hero-actions">
+      <a href="#tools" class="btn-primary">瀏覽工具庫 →</a>
+      <a href="#about" class="btn-secondary">了解更多</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="stat-card"><div class="stat-icon green">🎮</div><div><div class="stat-label">互動遊戲工具</div><div class="stat-value">Canvas APP 連結</div></div></div>
+    <div class="stat-card"><div class="stat-icon orange">✍️</div><div><div class="stat-label">Prompt 提示詞</div><div class="stat-value">三層結構產生器</div></div></div>
+    <div class="stat-card"><div class="stat-icon blue">📚</div><div><div class="stat-label">教學資源</div><div class="stat-value">簡報 &amp; 教材下載</div></div></div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- FILTER -->
+<section class="filter-section" id="tools">
+  <div class="section-header">
+    <h2 class="section-title">工具庫</h2>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" id="searchInput" placeholder="搜尋工具名稱…">
+      </div>
+      <span class="section-count" id="toolCount"></span>
+    </div>
+  </div>
+  <div class="filter-tabs">
+    <button class="filter-tab active" data-filter="all">全部</button>
+    <button class="filter-tab" data-filter="app">互動遊戲</button>
+    <button class="filter-tab" data-filter="learn">學習教材</button>
+    <button class="filter-tab" data-filter="prompt">提示詞產生器</button>
+    <button class="filter-tab" data-filter="resource">工具資源</button>
+  </div>
+</section>
+
+<!-- TOOLS GRID -->
+<section class="tools-grid" id="toolsGrid">
+  <div class="add-card" onclick="openModal(null)">
+    <div class="add-card-icon">＋</div>
+    <span>新增工具卡片</span>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about-strip" id="about">
+  <div class="about-inner">
+    <div>
+      <h2 class="about-title">AI好友實驗室<br>工具總覽</h2>
+      <p class="about-desc">AI好友實驗室致力於將 AI 工具轉化為教師日常備課的實用夥伴。我們相信科技應該降低教師負擔，讓每位學生都能獲得最適合自己的學習體驗。</p>
+
+    </div>
+    <div class="about-stats">
+      <div class="about-stat"><div class="about-stat-num" id="statTotal">0</div><div class="about-stat-label">Canvas 工具收錄</div></div>
+      <div class="about-stat"><div class="about-stat-num">10+</div><div class="about-stat-label">AI 工具深度分析</div></div>
+      <div class="about-stat"><div class="about-stat-num">100%</div><div class="about-stat-label">特教友善設計</div></div>
+      <div class="about-stat"><div class="about-stat-num">免費</div><div class="about-stat-label">開放取用資源</div></div>
+    </div>
+  </div>
+</section>
+
+<footer><p>© 2025 <strong>AI好友實驗室</strong> — 用 AI 點亮每一堂特教課</p></footer>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 class="modal-title" id="modalTitle">新增工具卡片</h2>
+
+    <div class="form-group">
+      <label class="form-label">Emoji 圖示</label>
+      <div class="emoji-picker" id="emojiPicker">
+        <div class="emoji-opt selected" data-e="🔧">🔧</div><div class="emoji-opt" data-e="🎮">🎮</div>
+        <div class="emoji-opt" data-e="🧩">🧩</div><div class="emoji-opt" data-e="📚">📚</div>
+        <div class="emoji-opt" data-e="✍️">✍️</div><div class="emoji-opt" data-e="🧠">🧠</div>
+        <div class="emoji-opt" data-e="💧">💧</div><div class="emoji-opt" data-e="🌈">🌈</div>
+        <div class="emoji-opt" data-e="🎨">🎨</div><div class="emoji-opt" data-e="🚀">🚀</div>
+        <div class="emoji-opt" data-e="📊">📊</div><div class="emoji-opt" data-e="📅">📅</div>
+        <div class="emoji-opt" data-e="🦷">🦷</div><div class="emoji-opt" data-e="🐾">🐾</div>
+        <div class="emoji-opt" data-e="🚒">🚒</div><div class="emoji-opt" data-e="⭐">⭐</div>
+        <div class="emoji-opt" data-e="🎵">🎵</div><div class="emoji-opt" data-e="🍳">🍳</div>
+        <div class="emoji-opt" data-e="🎯">🎯</div><div class="emoji-opt" data-e="🏆">🏆</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+        <input type="text" class="form-input" id="customEmoji" placeholder="或自行輸入 Emoji…" style="max-width:200px" maxlength="4">
+        <span class="form-hint" style="margin:0;white-space:nowrap">自訂圖示</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">工具名稱 <span style="color:var(--danger)">*</span></label>
+      <input type="text" class="form-input" id="fieldName" placeholder="例：小小消防員滅火任務">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">工具說明 <span style="color:var(--danger)">*</span></label>
+      <textarea class="form-textarea" id="fieldDesc" placeholder="簡短描述這個工具的用途與適用情境…"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">連結網址</label>
+      <input type="text" class="form-input" id="fieldUrl" placeholder="https://… （留空則無連結）">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">分類</label>
+      <select class="form-select" id="fieldType">
+        <option value="app">Canvas APP</option>
+        <option value="prompt">Prompt 工具</option>
+        <option value="resource">教學資源</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">標籤</label>
+      <div class="tags-input-wrap" id="tagsWrap" onclick="document.getElementById('tagRawInput').focus()">
+        <input type="text" class="tags-raw-input" id="tagRawInput" placeholder="輸入標籤後按 Enter…">
+      </div>
+      <p class="form-hint">按 Enter 新增，點 × 刪除</p>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-danger-outline" id="btnDelete" style="display:none" onclick="deleteEditing()">刪除卡片</button>
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-save" onclick="saveCard()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULTS = [
+  {id:1, emoji:"🎯", name:"點擊高手 (Falling Circles)", desc:"點擊畫面上不斷落下的彩色圓形得分。可設定 30/60/90 秒模式，輸入關鍵字讓 AI 生成專屬主題配色，挑戰你的反應極限！", url:"https://gemini.google.com/share/8d42baaad781", type:"app", tags:["遊戲","反應訓練","手眼協調"]},
+  {id:2, emoji:"🥁", name:"打鼓高手", desc:"用鍵盤或點擊模擬爵士鼓操作。支援「經典街機」與「記憶節奏」兩種模式，AI 樂評人為你的演出打分，適合暖身與節奏感訓練。", url:"https://gemini.google.com/share/8d42baaad781", type:"app", tags:["遊戲","音樂","節奏"]},
+  {id:3, emoji:"📄", name:"全能 PDF 工具箱", desc:"100% 瀏覽器端處理，檔案不上傳雲端。提供 Word 轉 PDF、PDF 合併、PDF 分割三大功能，適合處理含隱私資訊的文件。", url:"https://gemini.google.com/share/02152063fd97", type:"resource", tags:["工具","PDF","效率"]},
+  {id:4, emoji:"🔤", name:"注音符號學習機", desc:"點擊即發音，涵蓋 37 個注音符號與 111 個生活語詞，搭配 Emoji 視覺聯想。支援逐字朗讀與全部播放，適合幼兒與特教學生。", url:"https://gemini.google.com/share/b86f14c37f9a", type:"learn", tags:["學習","注音","特教"]},
+  {id:5, emoji:"👁️", name:"眼力大考驗", desc:"在畫面中快速找出目標圖案，訓練視覺搜尋與專注力。難度漸進式提升，適合感統課程與視覺訓練使用。", url:"https://gemini.google.com/share/ad7f1887e0f1", type:"app", tags:["遊戲","感統","視覺"]},
+  {id:6, emoji:"🎨", name:"快樂學顏色", desc:"透過互動點擊認識各種顏色名稱與視覺特徵，搭配動畫回饋，讓學生在遊戲中自然習得色彩概念。", url:"https://gemini.google.com/share/5020886240a8", type:"learn", tags:["學習","顏色","特教"]},
+  {id:7, emoji:"🛞", name:"滑輪探險隊", desc:"操作滑輪機關完成物品搬運任務，體驗力學原理。寓教於樂，適合自然科學課程補充教材。", url:"https://gemini.google.com/share/c8a300a76797", type:"app", tags:["遊戲","物理","探索"]},
+  {id:8, emoji:"🎡", name:"職場萬用決定轉盤", desc:"輸入任意選項後旋轉轉盤隨機決定。適合班級抽籤、分組、選答題者，可完全自訂選項內容。", url:"https://gemini.google.com/share/6f12354c8867", type:"app", tags:["工具","班級","互動"]},
+  {id:9, emoji:"🎭", name:"IP角色風格轉換器", desc:"上傳角色圖片後選擇藝術風格，AI 自動套用轉換。適合創作發想、設計課程與社群貼文素材製作。", url:"https://gemini.google.com/share/c8d5f35d9da8", type:"resource", tags:["AI生成","創作","圖像"]},
+  {id:10, emoji:"🏛️", name:"台灣歷史互動學習包", desc:"以時間軸與互動問答方式學習台灣重要歷史事件，附圖文說明，適合社會課補充與課後自學。", url:"https://gemini.google.com/share/02014932bb54", type:"learn", tags:["學習","歷史","社會"]},
+  {id:11, emoji:"🔷", name:"快樂形狀學習 GO", desc:"認識圓形、三角形、正方形等基本幾何形狀，點擊互動並聆聽名稱朗讀，適合幼兒園與低年級特教學生。", url:"https://gemini.google.com/share/b2d0f75f3629", type:"learn", tags:["學習","形狀","特教"]},
+  {id:12, emoji:"💰", name:"錢幣好好玩", desc:"展示台灣各面額硬幣與紙鈔，點擊聆聽金額讀法，並練習簡單加減找零，培養實用金錢概念。", url:"https://gemini.google.com/share/529ee88774ac", type:"learn", tags:["學習","金錢","生活技能"]},
+  {id:13, emoji:"🃏", name:"圖卡小書製作工具", desc:"上傳圖片並輸入文字，快速製作圖文對照的小書或字卡，適合特教教師製作個別化教材。", url:"https://gemini.google.com/share/99de9858e13f", type:"resource", tags:["工具","特教","圖卡"]},
+  {id:14, emoji:"🏮", name:"馬年寫春聯_互動揮毫", desc:"用滑鼠或觸控在虛擬宣紙上揮毫寫春聯，體驗傳統書法之美，適合節慶課程與文化體驗活動。", url:"https://gemini.google.com/share/273bc52d9fc2", type:"app", tags:["互動","書法","節慶"]},
+  {id:15, emoji:"▶️", name:"PDF 轉 YouTube Shorts 影片產生器", desc:"上傳 PDF 簡報後自動轉換為 9:16 直式短影片格式，可加入背景音樂，快速產出教學 Shorts 素材。", url:"https://gemini.google.com/share/5339a4e0c3d5", type:"resource", tags:["工具","影片","效率"]},
+  {id:16, emoji:"🌀", name:"迷宮闖關大冒險", desc:"控制角色在迷宮中找到出口，訓練空間方向感與問題解決能力。多關卡設計，難度循序漸進。", url:"https://gemini.google.com/share/a7d821108ae9", type:"app", tags:["遊戲","空間","邏輯"]},
+  {id:17, emoji:"🧭", name:"方位動一動：身體探險家", desc:"根據畫面指示做出對應方位動作（上下左右前後），結合貼圖互動，適合特教肢體律動與方位概念課程。", url:"https://gemini.google.com/share/d84984032320", type:"learn", tags:["遊戲","方位","特教"]},
+  {id:18, emoji:"📢", name:"終極版電子跑馬燈 Ultimate", desc:"自訂文字、字型大小、顏色與捲動速度的電子看板工具。適合教室公告、活動展示與比賽計分顯示。", url:"https://gemini.google.com/share/7bbc9f857de3", type:"resource", tags:["工具","展示","班級"]},
+  {id:19, emoji:"⏱️", name:"多功能語音計時器", desc:"具語音倒數提示的計時器，支援正數、倒數與番茄鐘模式。適合考試計時、課堂活動與自主學習管理。", url:"https://gemini.google.com/share/634c353e051a", type:"resource", tags:["工具","計時","班級"]},
+  {id:20, emoji:"📖", name:"基本英文時態學習工具", desc:"互動式英文時態練習，含現在、過去、未來三大時態的例句說明與填空練習，適合國中英文補充教學。", url:"https://gemini.google.com/share/162595b3a998", type:"learn", tags:["學習","英文","文法"]},
+  {id:21, emoji:"⚗️", name:"化學元素科學記憶工具", desc:"以卡片翻轉方式記憶元素符號、原子序與特性，支援測驗模式，適合高中化學自主複習。", url:"https://gemini.google.com/share/b3df0bf6e5eb", type:"learn", tags:["學習","化學","科學"]},
+  {id:22, emoji:"🌐", name:"多國語言翻譯機", desc:"輸入文字即可翻譯成多種語言，附語音朗讀功能。適合語言學習、出國準備與特教溝通輔助。", url:"https://gemini.google.com/share/e18f5058eff4", type:"resource", tags:["工具","翻譯","語言"]},
+  {id:23, emoji:"💡", name:"靈感捕夢網 (AI 語音備忘錄)", desc:"按下錄音鍵說出想法，語音自動轉文字並由 AI 整理成條列重點。適合隨時記錄教學靈感與行政待辦。", url:"https://gemini.google.com/share/a307395209c9", type:"resource", tags:["工具","AI","備忘錄"]},
+  {id:24, emoji:"📝", name:"會議紀錄小秘書", desc:"貼入或輸入會議內容，AI 自動整理成結構化紀錄（決議、待辦、負責人），大幅節省行政整理時間。", url:"https://gemini.google.com/share/daed594d8ebc", type:"resource", tags:["工具","AI","行政"]},
+  {id:25, emoji:"🎵", name:"Lyria 音樂提示詞彙整工具", desc:"彙整 Lyria AI 音樂生成的提示詞技巧與範例，依情境分類查詢，幫助快速產出理想的 AI 配樂。", url:"https://gemini.google.com/share/bc08782d8b7b", type:"prompt", tags:["工具","AI","音樂"]},
+  {id:26, emoji:"🌅", name:"AI早安圖產生器", desc:"輸入主題關鍵字，AI 自動生成附有溫馨文字的早安圖，適合每日班級晨會暖身或社群貼文使用。", url:"https://gemini.google.com/share/6e34258c80b1", type:"resource", tags:["AI生成","圖像","社群"]},
+  {id:27, emoji:"🗺️", name:"AI 旅遊地圖規劃助手", desc:"輸入旅遊地點與天數，AI 規劃行程並標示在互動地圖上，支援景點說明與路線預覽。", url:"https://gemini.google.com/share/197fb029f556", type:"app", tags:["AI","旅遊","規劃"]},
+  {id:28, emoji:"🔮", name:"線上靈籤指引", desc:"模擬傳統廟宇求籤流程，搖籤筒後抽出籤詩並附現代解釋。適合班級趣味活動與文化體驗課程。", url:"https://gemini.google.com/share/f0e16b5bc7bd", type:"app", tags:["互動","趣味","占卜"]},
+  {id:29, emoji:"📈", name:"台股 ETF 定期定額試算工具", desc:"輸入每月投入金額、預期報酬率與年數，自動試算資產成長曲線，適合理財教育與個人投資規劃。", url:"https://gemini.google.com/share/5b41aba21a35", type:"resource", tags:["工具","理財","試算"]},
+  {id:30, emoji:"💇", name:"AI 寫實髮型生成器", desc:"上傳個人照片後選擇髮型風格，AI 模擬套用效果預覽。適合生活美容課程與自我形象探索活動。", url:"https://gemini.google.com/share/6797c9ab9b31", type:"app", tags:["AI生成","髮型","造型"]},
+  {id:31, emoji:"✊", name:"猜拳運氣大王", desc:"與電腦進行剪刀石頭布對決，紀錄勝負統計。適合課堂暖身破冰、輪流順序決定與獎懲活動。", url:"https://gemini.google.com/share/37563423a47a", type:"app", tags:["遊戲","互動","暖身"]},
+  {id:32, emoji:"🍱", name:"我的餐盒設計器", desc:"拖曳各類食物擺入便當盒，學習均衡飲食概念。可儲存設計圖，適合健康課與生活自理教學。", url:"https://gemini.google.com/share/20e5ab89096c", type:"app", tags:["互動","飲食","生活技能"]},
+  {id:33, emoji:"📱", name:"社群圖卡產生器", desc:"選擇版型後輸入文字，AI 自動排版生成精美圖卡。適合製作班訊、教學分享與個人品牌貼文。", url:"https://gemini.google.com/share/8f1a6e575867", type:"resource", tags:["工具","AI生成","社群"]},
+  {id:34, emoji:"📄", name:"PDF轉Word OCR工具", desc:"上傳掃描版 PDF，OCR 辨識文字後轉為可編輯的 Word 文件。適合舊版教材數位化與表單文字擷取。", url:"https://gemini.google.com/share/1eea6c1299b7", type:"resource", tags:["工具","OCR","效率"]},
+  {id:35, emoji:"♟️", name:"經典桌遊大集合", desc:"收錄象棋、五子棋、黑白棋等經典桌遊線上版，支援雙人對戰。適合課間休閒與邏輯思維訓練。", url:"https://gemini.google.com/share/6ead93733283", type:"app", tags:["遊戲","桌遊","邏輯"]},
+  {id:36, emoji:"🖊️", name:"多功能互動白板", desc:"支援手寫、圖形繪製、文字輸入與便利貼的線上白板。適合線上教學展示、腦力激盪與課堂板書替代。", url:"https://gemini.google.com/share/7226895cce08", type:"resource", tags:["工具","白板","教學"]},
+  {id:37, emoji:"📝", name:"文字解析工具", desc:"輸入文章後自動統計字數、詞頻、句子長度，並標示關鍵詞。適合國語文教學分析與寫作指導。", url:"https://gemini.google.com/share/9a1b847f3830", type:"resource", tags:["工具","語文","分析"]},
+  {id:38, emoji:"💣", name:"踩地雷大師", desc:"經典踩地雷遊戲，提供初級/中級/高級三種難度。訓練邏輯推理、機率判斷與耐心專注力。", url:"https://gemini.google.com/share/166d82ea9124", type:"app", tags:["遊戲","邏輯","益智"]},
+  {id:39, emoji:"👗", name:"我的專屬模特兒", desc:"為虛擬人物搭配上衣、褲裙、鞋子與配件，學習服裝搭配與穿著場合判斷，適合生活技能課程。", url:"https://gemini.google.com/share/8e185d66deb6", type:"app", tags:["互動","服裝","生活技能"]},
+  {id:40, emoji:"🔷", name:"形狀配對拼圖", desc:"將幾何形狀拖曳到對應的輪廓位置完成配對，訓練視覺辨別與空間對應能力，適合特教早療課程。", url:"https://gemini.google.com/share/346634a198e0", type:"learn", tags:["遊戲","形狀","特教"]},
+  {id:41, emoji:"🎙️", name:"音訊互轉工具", desc:"上傳音訊檔案後選擇目標格式（MP3/WAV/OGG 等）進行轉換，完全在瀏覽器端處理，不需安裝軟體。", url:"https://gemini.google.com/share/6c1c27406568", type:"resource", tags:["工具","音訊","效率"]},
+  {id:42, emoji:"🎬", name:"影片轉檔與裁切工具", desc:"上傳影片後可裁切指定片段並轉換格式，支援 MP4/WebM 等主流格式，適合製作教學短片素材。", url:"https://gemini.google.com/share/772bb018ca5b", type:"resource", tags:["工具","影片","效率"]},
+  {id:43, emoji:"🦷", name:"打敗蛀牙蟲小遊戲", desc:"控制牙刷消滅畫面中的蛀牙蟲，同時學習正確刷牙區域與順序，適合健康教育與特教衛生習慣建立。", url:"https://gemini.google.com/share/04ffa9b7393c", type:"learn", tags:["遊戲","衛生","特教"]},
+  {id:44, emoji:"📚", name:"魔法繪本腳本生成器", desc:"輸入故事主題、角色與場景，AI 自動生成完整繪本腳本含頁面分鏡說明，適合自製教學繪本與語文創作。", url:"https://gemini.google.com/share/07c814d9788d", type:"prompt", tags:["工具","AI生成","繪本"]},
+  {id:45, emoji:"🐾", name:"電子寵物小工具", desc:"飼養可互動的電子寵物，定時餵食、玩耍與照顧，培養責任感與日常作息觀念，適合情緒與生活技能課。", url:"https://gemini.google.com/share/c54e49f1b8fa", type:"app", tags:["互動","情緒","特教"]},
+  {id:46, emoji:"🎪", name:"驚喜扭蛋機", desc:"自訂扭蛋內容（文字、獎勵、任務），點擊扭轉隨機抽出結果。適合班級獎勵、隨機分組與課堂趣味活動。", url:"https://gemini.google.com/share/4f62c65dfeac", type:"app", tags:["互動","班級","趣味"]},
+  {id:47, emoji:"✏️", name:"軌跡練習板", desc:"在虛擬練習板上沿著引導線描繪筆畫，支援數字、注音與基本圖形練習，適合精細動作訓練與書寫前備。", url:"https://gemini.google.com/share/12bcee011b0c", type:"learn", tags:["學習","書寫","特教"]},
+  {id:48, emoji:"🌈", name:"色彩魔法碰撞", desc:"將兩種顏色拖曳混合，觀察產生的新色彩，學習三原色與色彩混合原理，適合美術課程色彩教學。", url:"https://gemini.google.com/share/bce7a911791b", type:"learn", tags:["學習","色彩","美術"]},
+  {id:49, emoji:"⭐", name:"星光連連看", desc:"依數字順序連接星星點點，完成後顯示隱藏圖案，訓練數字順序概念與手眼協調，適合數學課暖身。", url:"https://gemini.google.com/share/40cf07ac5d2a", type:"learn", tags:["遊戲","數學","特教"]},
+  {id:50, emoji:"🫧", name:"漂浮泡泡戳戳樂", desc:"點擊或觸碰畫面上漂浮的泡泡使其破裂，產生視覺與音效回饋，適合感統放鬆、注意力引導與觸控練習。", url:"https://gemini.google.com/share/fa9c453750be", type:"learn", tags:["感統","放鬆","特教"]},
+  {id:51, emoji:"👀", name:"我的視覺小秘書", desc:"上傳圖片後 AI 辨識內容並自動生成結構化描述，協助視覺資訊整理，適合特教視覺輔助與圖像分析。", url:"https://gemini.google.com/share/8c2d8b04693d", type:"resource", tags:["工具","視覺","特教"]},
+  {id:52, emoji:"🍳", name:"魔法料理台", desc:"拖曳食材到鍋具中完成料理任務，認識食材特性與烹調方式，培養生活自理能力，適合特教生活技能課。", url:"https://gemini.google.com/share/44effa009eaa", type:"app", tags:["遊戲","生活技能","特教"]},
+  {id:53, emoji:"💧", name:"水波漣漪交響曲", desc:"點擊或滑動畫面產生水紋漣漪效果並觸發對應音效，提供多感官刺激，適合感統課程放鬆與覺醒調節。", url:"https://gemini.google.com/share/a5e7d4ca216e", type:"app", tags:["感統","放鬆","音樂"]},
+  {id:54, emoji:"🔷", name:"形狀軌跡描摹", desc:"沿著幾何形狀的虛線輪廓進行描摹練習，完成後給予視覺獎勵，適合精細動作訓練與形狀認知建立。", url:"https://gemini.google.com/share/635b33c8e2c2", type:"learn", tags:["學習","形狀","特教"]},
+  {id:55, emoji:"💌", name:"互動式節日賀卡製作器", desc:"選擇節日主題（春節、母親節、聖誕節等）後加入文字與裝飾，製作個人化賀卡並下載分享。", url:"https://gemini.google.com/share/3b2403df7311", type:"resource", tags:["工具","節慶","創作"]},
+  {id:56, emoji:"🌱", name:"生活技能小幫手", desc:"以圖文步驟說明刷牙、洗手、整理書包等日常自理程序，可逐步引導練習，適合特教生活技能系統教學。", url:"https://gemini.google.com/share/5f032f5b56b5", type:"learn", tags:["學習","生活技能","特教"]},
+  {id:57, emoji:"📅", name:"每週時間表規劃師", desc:"建立視覺化的一週課表或作息表，支援圖示與顏色標記，適合特教學生時間概念建立與日常結構化。", url:"https://gemini.google.com/share/79ff91dae096", type:"resource", tags:["工具","時間管理","特教"]},
+  {id:58, emoji:"🗂️", name:"批次改檔名工具", desc:"一次選取多個檔案，依自訂規則（序號、日期、關鍵字）批次重新命名，大幅提升檔案整理效率。", url:"https://gemini.google.com/share/2a4e88c9584b", type:"resource", tags:["工具","效率","檔案管理"]},
+  {id:59, emoji:"📲", name:"QR Code 產生器", desc:"輸入任意網址或文字，即時生成 QR Code 圖片，可調整大小後下載，適合教材製作與活動報到使用。", url:"https://gemini.google.com/share/40d7375d73a9", type:"resource", tags:["工具","QR Code","效率"]},
+  {id:60, emoji:"🚒", name:"小小消防員滅火任務", desc:"操控消防員移動到著火位置並滅火，訓練空間判斷與應急反應，含消防安全基本知識，適合特教安全教育。", url:"https://gemini.google.com/share/d30f69362628", type:"app", tags:["遊戲","特教","安全教育"]},
+  {id:61, emoji:"🚃", name:"高雄輕軌小車長", desc:"模擬駕駛高雄環狀輕軌，認識各站名稱與周邊地標，適合在地文化教學與交通概念建立課程。", url:"https://gemini.google.com/share/56f78f7c7435", type:"app", tags:["遊戲","交通","在地"]},
+  {id:62, emoji:"🥋", name:"我是武林高手", desc:"跟隨畫面指示做出對應武術動作，結合體育律動與遊戲化設計，適合肢體協調訓練與體育課暖身活動。", url:"https://gemini.google.com/share/f2fc757d5ca3", type:"app", tags:["遊戲","體育","互動"]},
+  {id:63, emoji:"🖼️", name:"標準化視覺圖卡兵工廠", desc:"批量輸入詞彙後自動生成標準尺寸的 AAC 圖卡，可自訂圖示與邊框樣式，下載後直接列印使用。", url:"https://gemini.google.com/share/0ca69898f693", type:"resource", tags:["工具","特教","圖卡"]},
+  {id:64, emoji:"🏆", name:"班級動態獎勵白板", desc:"建立學生名單並設定積分規則，點擊即時新增扣除分數，動態顯示排行榜，適合班級經營與行為管理。", url:"https://gemini.google.com/share/04538a77f574", type:"app", tags:["班級","獎勵","互動"]},
+  {id:65, emoji:"🛒", name:"小老闆的超市結帳台", desc:"扮演超市收銀員，依商品標價計算總額並找零，練習加減法與金錢概念，適合特教生活數學課程。", url:"https://gemini.google.com/share/02bba32a5db1", type:"app", tags:["遊戲","數學","生活技能"]},
+  {id:66, emoji:"⛅", name:"我們的班級天氣圖", desc:"學生點選今日心情天氣（晴天/多雲/雨天），老師即時查看全班情緒分布，適合晨會情緒簽到與輔導追蹤。", url:"https://gemini.google.com/share/15e59a99c152", type:"app", tags:["互動","情緒","班級"]},
+  {id:67, emoji:"🍕", name:"我的百變手工披薩店", desc:"自由拖曳餡料到披薩麵糰上，認識各種食材與創意組合，培養飲食多樣性概念，適合生活課與烹飪教學。", url:"https://gemini.google.com/share/d703a5af50df", type:"app", tags:["遊戲","飲食","創意"]},
+  {id:68, emoji:"🎶", name:"彩色音符蹦蹦跳", desc:"點擊畫面上的彩色音符觸發對應音效與動畫，培養節奏感與音色辨別能力，適合音樂課與感統課程使用。", url:"https://gemini.google.com/share/3aa3c19e1556", type:"learn", tags:["音樂","感統","特教"]},
+  {id:69, emoji:"🚂", name:"魔法小火車的送件任務", desc:"控制小火車沿軌道行駛並將貨物送達正確目的地，訓練邏輯路徑規劃與順序概念，適合特教認知課程。", url:"https://gemini.google.com/share/dce26a063668", type:"app", tags:["遊戲","邏輯","交通"]},
+  {id:70, emoji:"🧸", name:"玩具歸位大作戰", desc:"將散落的玩具拖曳到對應的收納位置，訓練分類配對與整理習慣，適合特教生活技能與認知分類教學。", url:"https://gemini.google.com/share/08dd8256c19d", type:"app", tags:["遊戲","生活技能","特教"]},
+  {id:71, emoji:"🐾", name:"調皮小動物", desc:"點擊或觸碰畫面中的可愛動物觸發互動反應，提供視覺與音效回饋，適合低年級課堂暖身與情緒引導活動。", url:"https://gemini.google.com/share/de217922e5df", type:"app", tags:["遊戲","情緒","趣味"]},
+  {id:72, emoji:"🌈", name:"我們一起搭彩虹橋", desc:"依照顏色順序搭建彩虹橋，學習顏色排列與序列概念，適合幼兒顏色認知與特教視知覺訓練課程。", url:"https://gemini.google.com/share/7e84ecc01993", type:"app", tags:["遊戲","合作","顏色"]},
+  {id:73, emoji:"🎈", name:"呼呼！魔法熱氣球升空", desc:"控制熱氣球閃避障礙物向上飛行，訓練手眼協調與反應速度，遊戲畫面色彩豐富，適合特教課堂趣味互動。", url:"https://gemini.google.com/share/97228a5bdf39", type:"app", tags:["遊戲","方向","手眼協調"]},
+  {id:74, emoji:"📸", name:"照片轉影片小工具", desc:"批量上傳照片後設定播放間隔與轉場效果，自動串接成影片並下載，適合製作教學成果展示短片。", url:"https://gemini.google.com/share/68cb46324767", type:"resource", tags:["工具","影片","效率"]},
+  {id:75, emoji:"📎", name:"PPTX合併小工具", desc:"上傳多個 PPTX 簡報檔案，依序排列後一鍵合併下載為單一檔案，適合整合多位老師的簡報內容。", url:"https://gemini.google.com/share/a259013988af", type:"resource", tags:["工具","PPTX","效率"]},
+  {id:76, emoji:"🚀", name:"宇宙飛船的星際導航", desc:"駕駛太空船穿越星際障礙物，收集能量晶石完成任務，訓練空間判斷與手眼協調，畫面視覺豐富刺激。", url:"https://gemini.google.com/share/8d967ee8095a", type:"app", tags:["遊戲","空間","探索"]},
+  {id:77, emoji:"😄", name:"我的表情變變變", desc:"點擊五官配件（眼睛、嘴巴、眉毛等）組合出各種表情，學習辨識喜怒哀樂，適合特教情緒辨識課程。", url:"https://gemini.google.com/share/dd0fe2c993ee", type:"app", tags:["互動","情緒","特教"]},
+  {id:78, emoji:"🎭", name:"跳舞吧！皮影戲小俠客", desc:"操控皮影戲角色做出各種舞蹈動作，體驗傳統藝術，適合藝術創作課與文化體驗活動，支援自由創作模式。", url:"https://gemini.google.com/share/dcaee2c9a4a9", type:"app", tags:["遊戲","藝術","創意"]},
+  {id:79, emoji:"🍜", name:"美食軌道送餐車", desc:"控制餐車在軌道上行駛，將正確餐點送到對應顧客桌前，訓練配對邏輯與反應速度，適合特教認知課程。", url:"https://gemini.google.com/share/eb41d913a662", type:"app", tags:["遊戲","飲食","邏輯"]},
+  {id:80, emoji:"🧳", name:"我的旅行小行李箱", desc:"根據旅遊目的地與天氣，選擇並拖曳適合的衣物與用品放入行李箱，培養生活判斷能力與旅行準備概念。", url:"https://gemini.google.com/share/ed05ed5e9da4", type:"app", tags:["互動","旅遊","生活技能"]},
+  {id:81, emoji:"✂️", name:"影片裁切編輯工具", desc:"上傳影片後拖曳時間軸選取需要的片段進行裁切，支援多種輸出格式，完全在瀏覽器端處理不上傳雲端。", url:"https://gemini.google.com/share/5af9495e766a", type:"resource", tags:["工具","影片","效率"]},
+  {id:82, emoji:"📷", name:"我是旅遊小攝影師", desc:"在虛擬旅遊場景中找出最佳拍攝角度並按下快門，學習構圖概念，適合美術課與旅遊主題統整課程。", url:"https://gemini.google.com/share/e91b7ba39ad0", type:"app", tags:["互動","旅遊","創意"]},
+  {id:83, emoji:"🕐", name:"一日旅遊時間魔法盤", desc:"將旅遊行程的各個景點拖曳排入時間盤，視覺化呈現一日行程規劃，適合旅遊教學與時間管理課程。", url:"https://gemini.google.com/share/cd5ccd4be22c", type:"app", tags:["工具","旅遊","時間管理"]},
+  {id:84, emoji:"🖼️", name:"HEIC 轉 JPG 批次轉換工具", desc:"批量上傳 iPhone 拍攝的 HEIC 格式圖片，一鍵轉換為通用 JPG 格式並下載，完全在瀏覽器端處理。", url:"https://gemini.google.com/share/80351aa09969", type:"resource", tags:["工具","圖片","效率"]}
+];
+
+let tools=[], filter='all', search='', editId=null, tags=[], selEmoji='🔧', nextId=100;
+
+function load(){
+  try{
+    const s=localStorage.getItem('ailab_v8');
+    if(s){tools=JSON.parse(s);nextId=Math.max(...tools.map(t=>t.id))+1;}
+    else{tools=DEFAULTS.map(t=>({...t}));save();}
+  }catch{tools=DEFAULTS.map(t=>({...t}));}
+}
+function save(){localStorage.setItem('ailab_v8',JSON.stringify(tools));}
+
+function badge(type){
+  if(type==='app') return '<span class="tool-badge badge-app">APP</span>';
+  if(type==='prompt') return '<span class="tool-badge badge-prompt">Prompt</span>';
+  return '<span class="tool-badge badge-resource">資源</span>';
+}
+
+function render(){
+  const grid=document.getElementById('toolsGrid');
+  const addBtn=grid.querySelector('.add-card');
+  grid.querySelectorAll('.tool-card').forEach(c=>c.remove());
+  let vis=0;
+  tools.forEach((t,i)=>{
+    const mf=filter==='all'||t.type===filter;
+    const ms=t.name.toLowerCase().includes(search)||search==='';
+    if(mf&&ms) vis++;
+    const a=document.createElement('a');
+    a.className='tool-card'+((!mf||!ms)?' hidden':'');
+    a.href=(t.url&&t.url!=='#')?t.url:'javascript:void(0)';
+    if(t.url&&t.url!=='#') a.target='_blank';
+    a.dataset.id=t.id;
+    a.style.animationDelay=(i*.05)+'s';
+    a.innerHTML=`
+      <div class="card-admin-btns">
+        <button class="card-edit-btn" title="編輯" onclick="event.preventDefault();event.stopPropagation();openModal(${t.id})">✏️</button>
+        <button class="card-del-btn" title="刪除" onclick="event.preventDefault();event.stopPropagation();delCard(${t.id})">🗑️</button>
+      </div>
+      <div class="tool-card-header"><div class="tool-emoji">${t.emoji}</div>${badge(t.type)}</div>
+      <div class="tool-name">${t.name}</div>
+      <div class="tool-desc">${t.desc}</div>
+      <div class="tool-footer">
+        <div class="tool-tags">${(t.tags||[]).map(g=>`<span class="tool-tag">${g}</span>`).join('')}</div>
+        <span class="tool-arrow">→</span>
+      </div>`;
+    grid.insertBefore(a,addBtn);
+  });
+  document.getElementById('toolCount').textContent=`共 ${vis} 項工具`;
+  document.getElementById('statTotal').textContent=tools.length;
+}
+
+// Filter & Search
+document.querySelectorAll('.filter-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active'); filter=tab.dataset.filter; render();
+  });
+});
+document.getElementById('searchInput').addEventListener('input',e=>{search=e.target.value.trim().toLowerCase();render();});
+
+// Admin
+function toggleAdmin(){document.body.classList.toggle('admin-mode');}
+
+// Modal
+function openModal(id){
+  editId=id; tags=[]; selEmoji='🔧';
+  document.getElementById('modalTitle').textContent=id?'編輯工具卡片':'新增工具卡片';
+  document.getElementById('btnDelete').style.display=id?'block':'none';
+  document.getElementById('fieldName').value='';
+  document.getElementById('fieldDesc').value='';
+  document.getElementById('fieldUrl').value='';
+  document.getElementById('fieldType').value='app';
+  document.getElementById('customEmoji').value='';
+  document.querySelectorAll('.emoji-opt').forEach(e=>e.classList.remove('selected'));
+  document.querySelector('.emoji-opt[data-e="🔧"]').classList.add('selected');
+  renderTags();
+  if(id){
+    const t=tools.find(x=>x.id===id);
+    if(t){
+      document.getElementById('fieldName').value=t.name;
+      document.getElementById('fieldDesc').value=t.desc;
+      document.getElementById('fieldUrl').value=t.url==='#'?'':t.url;
+      document.getElementById('fieldType').value=t.type;
+      tags=[...(t.tags||[])]; selEmoji=t.emoji;
+      const opt=document.querySelector(`.emoji-opt[data-e="${t.emoji}"]`);
+      if(opt){document.querySelectorAll('.emoji-opt').forEach(e=>e.classList.remove('selected'));opt.classList.add('selected');}
+      else document.getElementById('customEmoji').value=t.emoji;
+      renderTags();
+    }
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');editId=null;}
+
+function saveCard(){
+  const name=document.getElementById('fieldName').value.trim();
+  const desc=document.getElementById('fieldDesc').value.trim();
+  const url=document.getElementById('fieldUrl').value.trim()||'#';
+  const type=document.getElementById('fieldType').value;
+  const custom=document.getElementById('customEmoji').value.trim();
+  const emoji=custom||selEmoji;
+  if(!name){toast('請輸入工具名稱','error');return;}
+  if(!desc){toast('請輸入工具說明','error');return;}
+  if(editId){
+    const i=tools.findIndex(t=>t.id===editId);
+    if(i>-1) tools[i]={id:editId,emoji,name,desc,url,type,tags:[...tags]};
+    toast('✅ 已更新卡片','success');
+  } else {
+    tools.push({id:nextId++,emoji,name,desc,url,type,tags:[...tags]});
+    toast('✅ 已新增卡片','success');
+  }
+  save(); render(); closeModal();
+}
+
+function deleteEditing(){
+  if(!editId) return;
+  if(!confirm('確定要刪除這張工具卡片嗎？')) return;
+  tools=tools.filter(t=>t.id!==editId);
+  save(); render(); closeModal(); toast('已刪除');
+}
+function delCard(id){
+  if(!confirm('確定要刪除這張工具卡片嗎？')) return;
+  tools=tools.filter(t=>t.id!==id);
+  save(); render(); toast('已刪除');
+}
+
+// Emoji
+document.getElementById('emojiPicker').addEventListener('click',e=>{
+  const o=e.target.closest('.emoji-opt');
+  if(!o) return;
+  document.querySelectorAll('.emoji-opt').forEach(x=>x.classList.remove('selected'));
+  o.classList.add('selected'); selEmoji=o.dataset.e;
+  document.getElementById('customEmoji').value='';
+});
+
+// Tags
+function renderTags(){
+  const wrap=document.getElementById('tagsWrap');
+  wrap.querySelectorAll('.tag-chip').forEach(c=>c.remove());
+  const input=document.getElementById('tagRawInput');
+  tags.forEach(tag=>{
+    const chip=document.createElement('div');
+    chip.className='tag-chip';
+    chip.innerHTML=`${tag}<span class="tag-chip-x" data-t="${tag}">×</span>`;
+    wrap.insertBefore(chip,input);
+  });
+}
+document.getElementById('tagsWrap').addEventListener('click',e=>{
+  const x=e.target.closest('.tag-chip-x');
+  if(x){tags=tags.filter(t=>t!==x.dataset.t);renderTags();}
+});
+document.getElementById('tagRawInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    const v=e.target.value.trim();
+    if(v&&!tags.includes(v)){tags.push(v);renderTags();}
+    e.target.value='';
+  }
+});
+
+document.getElementById('modalOverlay').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modalOverlay')) closeModal();
+});
+
+// Toast
+function toast(msg,type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast'+(type?' '+type:'');
+  void el.offsetWidth; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+load(); render();
+</script>
+</body>
+</html>
